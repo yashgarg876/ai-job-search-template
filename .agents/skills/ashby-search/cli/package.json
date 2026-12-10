@@ -1,0 +1,22 @@
+{
+  "name": "ashby-cli",
+  "version": "1.0.0",
+  "description": "CLI for searching job boards and listings hosted on https://jobs.ashbyhq.com/ — zero runtime dependencies.",
+  "type": "module",
+  "main": "src/cli.ts",
+  "bin": {
+    "ashby-search": "src/cli.ts"
+  },
+  "scripts": {
+    "start": "bun run src/cli.ts",
+    "test": "bun test --timeout 30000",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/bun": "1.3.14",
+    "@types/node": "26.6.5",
+    "typescript": "^5.4.0"
+  }
+}
+

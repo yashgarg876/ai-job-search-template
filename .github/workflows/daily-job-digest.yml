@@ -1,0 +1,108 @@
+name: Daily SDET & QA Job Digest
+
+on:
+  schedule:
+    # 15:25 UTC = 20:55 IST (8:55 PM IST) - off-peak minute avoids GitHub runner backlog at :00 and :30
+    - cron: '25 15 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (generate digest without sending email)'
+        required: false
+        type: boolean
+        default: false
+      jobage:
+        description: 'Recency window in days (default: 1)'
+        required: false
+        type: string
+        default: '1'
+      gemini_model:
+        description: 'Gemini model to use (default: gemini-3.8-flash, fallback: gemini-3.5-flash-lite)'
+        required: false
+        type: string
+        default: 'gemini-3.8-flash'
+
+permissions:
+  contents: write
+
+jobs:
+  daily-digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('.agents/skills/*/cli/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        run: |
+          pip install google-genai
+
+      - name: Install portal CLI dependencies
+        run: |
+          python3 tools/install_portal_clis.py
+
+      - name: Run Daily Digest & Email Dispatch
+        env:
+          PYTHONUNBUFFERED: "1"
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          LINKEDIN_LI_AT: ${{ secrets.LINKEDIN_LI_AT }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ inputs.gemini_model || 'gemini-3.8-flash' }}
+        run: |
+          DRY_RUN_FLAG=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            DRY_RUN_FLAG="--dry-run"
+          fi
+          
+          JOBAGE="${{ inputs.jobage || '1' }}"
+          echo "=========================================================="
+          echo "==> Starting Daily Job Digest & Email Dispatch"
+          echo "==> Job search window: $JOBAGE day(s)"
+          echo "==> Dry run mode: ${DRY_RUN_FLAG:-disabled}"
+          echo "==> Launching python3 -u tools/daily_digest.py..."
+          echo "=========================================================="
+          python3 -u tools/daily_digest.py --jobage "$JOBAGE" $DRY_RUN_FLAG
+
+      - name: Authenticate git remote for auto-commit
+        run: |
+          git remote set-url origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+
+      - name: Commit updated seen_jobs state
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: update seen_jobs state from daily digest [skip ci]"
+          file_pattern: "job_scraper/seen_jobs.json job_scraper/seen_posts.json"
+          skip_fetch: false
+          push_options: "--force-with-lease"
+
+      - name: Upload digest reports and seen state as artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-digest-output
+          path: |
+            reports/
+            job_scraper/seen_jobs.json
+          retention-days: 14

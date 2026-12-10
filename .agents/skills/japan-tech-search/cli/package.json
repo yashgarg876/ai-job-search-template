@@ -1,0 +1,16 @@
+{
+  "name": "japan-tech-search-cli",
+  "version": "1.0.0",
+  "description": "CLI to search job openings at PayPay, Mercari, SmartNews, CADDi, and Rakuten",
+  "main": "src/cli.ts",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.0.0"
+  }
+}

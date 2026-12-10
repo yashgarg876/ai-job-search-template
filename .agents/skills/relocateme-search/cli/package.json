@@ -1,0 +1,15 @@
+{
+  "name": "relocateme-search-cli",
+  "version": "1.0.0",
+  "description": "Search curated international tech jobs with relocation and visa sponsorship on Relocate.me",
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "@types/bun": "latest"
+  }
+}

@@ -1,0 +1,37 @@
+name: Undo Last Seen Jobs Update
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  undo-seen:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Restore seen_jobs to previous commit
+        run: |
+          python3 tools/undo_seen_jobs.py
+
+      - name: Authenticate git remote for auto-commit
+        run: |
+          git remote set-url origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+
+      - name: Commit reverted seen_jobs state
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: undo last seen_jobs update [skip ci]"
+          file_pattern: "job_scraper/seen_jobs.json job_scraper/seen_posts.json"
